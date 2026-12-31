@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { checkStorageHealth } from "@/lib/storage";
 
 /** Lightweight deploy diagnostics — safe to expose (no secrets). */
 export async function GET() {
@@ -19,8 +20,10 @@ export async function GET() {
     }
   }
 
+  const storage = await checkStorageHealth();
+
   return NextResponse.json({
-    ok: databaseReachable,
+    ok: databaseReachable && storage.reachable,
     timestamp: new Date().toISOString(),
     auth: {
       provider: "supabase",
@@ -39,6 +42,7 @@ export async function GET() {
       reachable: databaseReachable,
       error: databaseError,
     },
+    storage,
     modal: {
       asyncS3: process.env.MODAL_ASYNC_S3_ENABLED === "true",
       hasGenerateUrl: Boolean(process.env.MODAL_GENERATE_ASYNC_URL),

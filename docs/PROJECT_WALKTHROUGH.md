@@ -1,8 +1,8 @@
-# DentalSculptor — Project Walkthrough
+# DentalSculptor — Project Walkthrough (Historical Archive)
 
-> **Purpose of this document:** Preserve full context of what has been built, why decisions were made, and what remains incomplete. Read this before starting any new development session.
+> **Archive Notice (September 2026):** This walkthrough documents the early August 2026 MVP phase (when Clerk auth, procedural mock meshes, and `bloom-v0` were in use). The platform has since migrated to **Supabase Auth**, **AWS S3**, **asynchronous Modal TRELLIS.2 GPU generation**, and **fail-closed RC-DGE deterministic editing**. For current architecture and setup, see [`README.md`](../README.md), [`dentalsculptor-app/ARCHITECTURE.md`](../dentalsculptor-app/ARCHITECTURE.md), and [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md).
 
-**Last updated:** August 2026  
+**Last updated:** August 2026 (archived September 2026)  
 **Repository:** [github.com/joboyebisi/dentalsculptor](https://github.com/joboyebisi/dentalsculptor)
 
 ---

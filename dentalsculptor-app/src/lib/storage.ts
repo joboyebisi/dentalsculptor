@@ -5,7 +5,12 @@ import {
   isSupabaseStorageConfigured,
 } from "@/lib/supabase-server";
 import { normalizeStorageContentType } from "@/lib/model-asset-url";
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  GetObjectCommand,
+  HeadBucketCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export function getS3Config(): { client: S3Client; bucket: string } {
@@ -36,6 +41,67 @@ export function isS3StorageConfigured(): boolean {
       process.env.AWS_ACCESS_KEY_ID &&
       process.env.AWS_SECRET_ACCESS_KEY
   );
+}
+
+export type StorageBackend = "s3" | "supabase";
+
+export function getSelectedStorageBackend(): StorageBackend {
+  return isS3BackendSelected() ? "s3" : "supabase";
+}
+
+export function isSelectedStorageConfigured(): boolean {
+  return isS3BackendSelected()
+    ? isS3StorageConfigured()
+    : isSupabaseStorageConfigured();
+}
+
+export function getStorageBackendFromUrl(url: string): StorageBackend | null {
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+    if (hostname.endsWith("supabase.co")) return "supabase";
+    if (hostname.includes("amazonaws.com")) return "s3";
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export type StorageHealth = {
+  backend: StorageBackend;
+  configured: boolean;
+  reachable: boolean;
+  errorCode: string | null;
+};
+
+/** Read-only credential and bucket probe used by deploy health checks. */
+export async function checkStorageHealth(): Promise<StorageHealth> {
+  const backend = getSelectedStorageBackend();
+  const configured = isSelectedStorageConfigured();
+  if (!configured) {
+    return { backend, configured: false, reachable: false, errorCode: "not_configured" };
+  }
+
+  try {
+    if (backend === "s3") {
+      const { client, bucket } = getS3Config();
+      await client.send(new HeadBucketCommand({ Bucket: bucket }));
+    } else {
+      const supabase = getSupabaseAdmin();
+      const { error } = await supabase.storage
+        .from(getStorageBucket())
+        .list("", { limit: 1 });
+      if (error) throw error;
+    }
+    return { backend, configured: true, reachable: true, errorCode: null };
+  } catch (error) {
+    const candidate = error as { name?: string; Code?: string; code?: string };
+    return {
+      backend,
+      configured: true,
+      reachable: false,
+      errorCode: candidate.name ?? candidate.Code ?? candidate.code ?? "storage_unreachable",
+    };
+  }
 }
 
 export async function getS3AssetUrl(

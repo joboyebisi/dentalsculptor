@@ -8,7 +8,6 @@ import { Download, Loader2, BookOpen, Share2, SlidersHorizontal } from "lucide-r
 import {
   DentalViewer,
   type DentalViewerHandle,
-  type DentalViewerLoadState,
 } from "@/components/three/dental-viewer";
 import { Button } from "@/components/ui/button";
 import { useLandingModel } from "@/context/landing-model-context";
@@ -21,9 +20,7 @@ import { createProjectFromLandingPayload } from "@/lib/create-landing-project";
 import { captureAndUploadCardPreview } from "@/lib/upload-project-preview-image";
 import { GENERATION_COPY } from "@/lib/generation-copy";
 import { GenerationProgressDisplay } from "@/components/generation/generation-progress-display";
-import { LandingWebMcpTools } from "@/components/webmcp/landing-webmcp-tools";
 import { INVITE_QUERY_PARAM, resolveInviteCode } from "@/lib/research-invite";
-import type { GenerationLibraryItem } from "@/lib/generation-library";
 
 export function LandingModelPanel() {
   const router = useRouter();
@@ -47,40 +44,11 @@ export function LandingModelPanel() {
     canEnhance,
     isFinalModel,
     lastGenerationSeconds,
-    prepareAndSetUploadedFile,
-    generateModel,
   } = useLandingModel();
   const [busy, setBusy] = useState<PendingNextStep | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [viewerState, setViewerState] = useState<DentalViewerLoadState | "idle">("idle");
   const viewerRef = useRef<DentalViewerHandle>(null);
-
-  async function importImageFromUrl(imageUrl: string, requestedName: string) {
-    const parsed = new URL(imageUrl, window.location.origin);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "data:") {
-      throw new Error("Use an HTTPS or data:image URL.");
-    }
-    const response = await fetch(parsed.toString(), { cache: "no-store" });
-    if (!response.ok) throw new Error(`Could not retrieve the image (${response.status}).`);
-    const blob = await response.blob();
-    const type = blob.type.toLowerCase();
-    if (!type.includes("image/png") && !type.includes("image/jpeg")) {
-      throw new Error("DentalSculptor accepts PNG or JPEG source images only.");
-    }
-    if (blob.size > 15 * 1024 * 1024) throw new Error("The source image must be 15 MB or smaller.");
-    const fallbackExtension = type.includes("png") ? ".png" : ".jpg";
-    const safeBase = requestedName.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 80) || `dental-source${fallbackExtension}`;
-    const fileName = /\.(png|jpe?g)$/i.test(safeBase) ? safeBase : `${safeBase}${fallbackExtension}`;
-    await prepareAndSetUploadedFile(new File([blob], fileName, { type }));
-  }
-
-  async function loadLibrary() {
-    const response = await fetch("/api/generation/library", { cache: "no-store" });
-    const data = (await response.json()) as { items?: GenerationLibraryItem[]; error?: string };
-    if (!response.ok) throw new Error(data.error ?? "Could not load the image library.");
-    return data.items ?? [];
-  }
 
   async function downloadInvitedGuestModel() {
     if (!modelUrl) throw new Error("Generate a model before downloading.");
@@ -97,10 +65,6 @@ export function LandingModelPanel() {
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-
-  useEffect(() => {
-    if (!hasModel) setViewerState("idle");
-  }, [hasModel]);
 
   useEffect(() => {
     if (!isLoading && !isEnhancing) {
@@ -175,22 +139,6 @@ export function LandingModelPanel() {
 
   return (
     <div className="flex w-full flex-col">
-      <LandingWebMcpTools
-        hasSourceImage={Boolean(uploadedFile)}
-        hasModel={hasModel}
-        viewerState={viewerState}
-        busy={Boolean(isLoading || isEnhancing || busy)}
-        importImage={importImageFromUrl}
-        listLibrary={loadLibrary}
-        selectLibraryImage={async (libraryId) => {
-          const item = (await loadLibrary()).find((candidate) => candidate.id === libraryId);
-          if (!item) throw new Error("Choose an image ID returned by dentalsculptor_list_image_library.");
-          await importImageFromUrl(item.path, `${item.id}.jpg`);
-          return { id: item.id, title: item.title };
-        }}
-        generate={generateModel}
-        continueWithModel={resumeAfterAuth}
-      />
       <div
         className="relative h-[420px] overflow-hidden rounded-xl border border-border-subtle bg-surface-container-low sm:h-[480px] lg:h-[calc(100dvh-14rem)] lg:min-h-[520px]"
       >
@@ -207,7 +155,6 @@ export function LandingModelPanel() {
             modelFormat={format}
             mtlUrl={mtlUrl}
             className="h-full"
-            onLoadStateChange={setViewerState}
           />
         ) : isLoading || isEnhancing ? (
           <GenerationProgressDisplay

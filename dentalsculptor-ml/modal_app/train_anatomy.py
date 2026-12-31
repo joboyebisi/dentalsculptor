@@ -7267,8 +7267,10 @@ def e15_regional_decoder_zero_step_source(source: str) -> str:
         "        late_prefixes = ('blocks.3.', 'output_layer.')\n"
         "        for name, parameter in self.models['decoder'].named_parameters():\n"
         "            parameter.requires_grad_(any(name.startswith(prefix) for prefix in late_prefixes))\n"
-        "        self.dentalsculptor_e15_teacher = __import__('copy').deepcopy(self.models['decoder']).eval().requires_grad_(False)\n"
+        "        self.dentalsculptor_e15_teacher = __import__('copy').deepcopy(self.models['decoder']).train().requires_grad_(False)\n"
         "        self.dentalsculptor_e15_teacher.to(self.device)\n"
+        "        if not self.dentalsculptor_e15_teacher.training or any(parameter.requires_grad for parameter in self.dentalsculptor_e15_teacher.parameters()):\n"
+        "            raise RuntimeError('DentalSculptor E15 frozen teacher contract failed')\n"
         "        self.model_params = [parameter for parameter in self.models['decoder'].parameters() if parameter.requires_grad]\n"
         "        self.master_params = self.model_params\n"
         "        self.dentalsculptor_e12_trainable_parameters = sum(p.numel() for p in self.model_params)\n"
@@ -7293,7 +7295,11 @@ def e15_regional_decoder_zero_step_source(source: str) -> str:
         "        if not torch.equal(teacher_intersected.coords, pred_intersected.coords) or not torch.equal(teacher_vertice.coords, pred_vertice.coords):\n"
         "            raise RuntimeError('DentalSculptor E15 teacher/candidate sparse coordinates do not align')\n"
         "        coords = intersected.coords[:, 1:4].float()\n"
-        "        occupied = intersected.feats.flatten().bool()\n"
+        "        if intersected.feats.shape[0] != coords.shape[0] or pred_intersected.feats.shape[0] != coords.shape[0] or teacher_intersected.feats.shape[0] != coords.shape[0]:\n"
+        "            raise RuntimeError('DentalSculptor E15 intersected feature rows do not align with sparse coordinates')\n"
+        "        occupied = intersected.feats.reshape(intersected.feats.shape[0], -1).bool().any(dim=1)\n"
+        "        if occupied.ndim != 1 or occupied.shape[0] != coords.shape[0]:\n"
+        "            raise RuntimeError('DentalSculptor E15 occupancy proxy must contain one value per sparse coordinate')\n"
         "        spans = coords.amax(dim=0) - coords.amin(dim=0)\n"
         "        principal_axis = int(torch.argmax(spans).item())\n"
         "        axial = coords[:, principal_axis]\n"
@@ -7318,14 +7324,14 @@ def e15_regional_decoder_zero_step_source(source: str) -> str:
     )
     loss_replacement = (
         "        terms[\"loss\"] = terms[\"loss\"] + self.lambda_kl * terms[\"kl\"]\n"
-        "        crown_intersected = F.binary_cross_entropy_with_logits(pred_intersected.feats.flatten()[crown_mask], intersected.feats.flatten().float()[crown_mask])\n"
+        "        crown_intersected = F.binary_cross_entropy_with_logits(pred_intersected.feats[crown_mask].flatten(), intersected.feats[crown_mask].float().flatten())\n"
         "        crown_vertice = F.mse_loss(pred_vertice.feats[crown_mask], vertices.feats[crown_mask])\n"
-        "        cervical_intersected_teacher = F.mse_loss(pred_intersected.feats.flatten()[cervical_mask], teacher_intersected.feats.flatten()[cervical_mask])\n"
+        "        cervical_intersected_teacher = F.mse_loss(pred_intersected.feats[cervical_mask].flatten(), teacher_intersected.feats[cervical_mask].flatten())\n"
         "        cervical_vertice_teacher = F.mse_loss(pred_vertice.feats[cervical_mask], teacher_vertice.feats[cervical_mask])\n"
-        "        root_intersected_teacher = F.mse_loss(pred_intersected.feats.flatten()[root_mask], teacher_intersected.feats.flatten()[root_mask])\n"
+        "        root_intersected_teacher = F.mse_loss(pred_intersected.feats[root_mask].flatten(), teacher_intersected.feats[root_mask].flatten())\n"
         "        root_vertice_teacher = F.mse_loss(pred_vertice.feats[root_mask], teacher_vertice.feats[root_mask])\n"
         "        protected_teacher = 2.0 * (cervical_intersected_teacher + cervical_vertice_teacher) + root_intersected_teacher + root_vertice_teacher\n"
-        "        protected_probe = 2.0 * (F.mse_loss(pred_intersected.feats.flatten()[cervical_mask] + 1e-3, teacher_intersected.feats.flatten()[cervical_mask]) + F.mse_loss(pred_vertice.feats[cervical_mask] + 1e-3, teacher_vertice.feats[cervical_mask])) + F.mse_loss(pred_intersected.feats.flatten()[root_mask] + 1e-3, teacher_intersected.feats.flatten()[root_mask]) + F.mse_loss(pred_vertice.feats[root_mask] + 1e-3, teacher_vertice.feats[root_mask])\n"
+        "        protected_probe = 2.0 * (F.mse_loss(pred_intersected.feats[cervical_mask].flatten() + 1e-3, teacher_intersected.feats[cervical_mask].flatten()) + F.mse_loss(pred_vertice.feats[cervical_mask] + 1e-3, teacher_vertice.feats[cervical_mask])) + F.mse_loss(pred_intersected.feats[root_mask].flatten() + 1e-3, teacher_intersected.feats[root_mask].flatten()) + F.mse_loss(pred_vertice.feats[root_mask] + 1e-3, teacher_vertice.feats[root_mask])\n"
         "        crown_objective = crown_intersected + 0.1 * crown_vertice\n"
         "        terms['loss'] = crown_objective + 0.25 * protected_teacher\n"
         "        receipt_path_e15 = os.environ.get('DENTALSCULPTOR_E15_ZERO_STEP_RECEIPT')\n"
@@ -7336,7 +7342,7 @@ def e15_regional_decoder_zero_step_source(source: str) -> str:
         "            for index, (component_name, component) in enumerate(components):\n"
         "                gradients = torch.autograd.grad(component, [parameter for _, parameter in named_params], retain_graph=index < len(components) - 1, allow_unused=True)\n"
         "                component_receipts.append({'name': component_name, 'value': float(component.detach().item()), 'missingGradientNames': [name for (name, _), gradient in zip(named_params, gradients) if gradient is None], 'nonfiniteGradientNames': [name for (name, _), gradient in zip(named_params, gradients) if gradient is not None and not gradient.isfinite().all()], 'nonzeroGradientTensorCount': sum(bool(gradient is not None and gradient.isfinite().all() and torch.count_nonzero(gradient).item()) for gradient in gradients)})\n"
-        "            receipt = {'schemaVersion': 1, 'valid': True, 'objective': 'late-decoder-crown-detail-with-root-teacher-v1', 'optimizerSteps': 0, 'engineeringMaskOnly': True, 'principalAxis': principal_axis, 'crownDirection': 'upper' if crown_is_upper else 'lower', 'regionCounts': {'crown': int(crown_mask.sum().item()), 'cervical': int(cervical_mask.sum().item()), 'root': int(root_mask.sum().item())}, 'trainableParameterNames': self.dentalsculptor_e15_trainable_names, 'trainableParameterTensorCount': len(named_params), 'components': component_receipts}\n"
+        "            receipt = {'schemaVersion': 1, 'valid': True, 'objective': 'late-decoder-crown-detail-with-root-teacher-v1', 'optimizerSteps': 0, 'engineeringMaskOnly': True, 'teacherTrainingContract': bool(self.dentalsculptor_e15_teacher.training), 'teacherParameterGradientEnabledCount': sum(int(parameter.requires_grad) for parameter in self.dentalsculptor_e15_teacher.parameters()), 'principalAxis': principal_axis, 'crownDirection': 'upper' if crown_is_upper else 'lower', 'regionCounts': {'crown': int(crown_mask.sum().item()), 'cervical': int(cervical_mask.sum().item()), 'root': int(root_mask.sum().item())}, 'trainableParameterNames': self.dentalsculptor_e15_trainable_names, 'trainableParameterTensorCount': len(named_params), 'components': component_receipts}\n"
         "            with open(receipt_path_e15, 'w', encoding='utf-8') as stream:\n"
         "                stream.write(__import__('json').dumps(receipt, sort_keys=True) + '\\n')\n"
         "            raise RuntimeError('DENTALSCULPTOR_E15_REGIONAL_DECODER_ZERO_STEP_COMPLETE')\n"
@@ -16557,7 +16563,7 @@ def diagnose_e12_controlled_scale_backward(
 )
 def diagnose_e15_regional_decoder_objective(
     dataset_name: str = "toothfairy-stage1-v1",
-    run_name: str = "stage1-e15-regional-decoder-zero-step-v2",
+    run_name: str = "stage1-e15-regional-decoder-zero-step-v4",
     experiment_seed: int = 20260924,
 ) -> dict:
     """Zero-step crown-gradient/root-preservation gate for the late decoder."""
@@ -16568,7 +16574,7 @@ def diagnose_e15_regional_decoder_objective(
 
     if (
         dataset_name != "toothfairy-stage1-v1"
-        or run_name != "stage1-e15-regional-decoder-zero-step-v2"
+        or run_name != "stage1-e15-regional-decoder-zero-step-v4"
         or experiment_seed != 20260924
     ):
         raise ValueError("E15 regional decoder diagnostic is sealed")
@@ -16602,7 +16608,7 @@ def diagnose_e15_regional_decoder_objective(
         base_paths["encoder"], base_paths["decoder"],
     )
     config["experimentSeed"] = experiment_seed
-    config["experimentId"] = "stage1-e15-regional-decoder-zero-step-v2"
+    config["experimentId"] = "stage1-e15-regional-decoder-zero-step-v4"
     (run_root / "dentalsculptor_e15_config.json").write_text(
         json.dumps(config, indent=2) + "\n", encoding="utf-8"
     )
@@ -16657,6 +16663,8 @@ def diagnose_e15_regional_decoder_objective(
     authorized = bool(
         receipt.get("valid") is True
         and receipt.get("optimizerSteps") == 0
+        and receipt.get("teacherTrainingContract") is True
+        and receipt.get("teacherParameterGradientEnabledCount") == 0
         and tensor_count > 0
         and all(int(value) > 0 for value in receipt.get("regionCounts", {}).values())
         and abs(float(teacher.get("value", float("inf")))) <= 1e-12
@@ -16674,7 +16682,7 @@ def diagnose_e15_regional_decoder_objective(
     evidence = {
         "schemaVersion": 1,
         "valid": True,
-        "stage": "E15-regional-decoder-zero-step-v1",
+        "stage": "E15-regional-decoder-zero-step-v4",
         "runName": run_name,
         "optimizerSteps": 0,
         "receipt": receipt,
@@ -16830,7 +16838,7 @@ def e15_regional_decoder_command(dataset_name: str, run_name: str) -> list[str]:
     """Run the sealed E15 zero-step diagnostic on the existing geometry view."""
     if dataset_name != "toothfairy-stage1-v1":
         raise ValueError("E15 dataset is sealed")
-    if run_name != "stage1-e15-regional-decoder-zero-step-v2":
+    if run_name != "stage1-e15-regional-decoder-zero-step-v4":
         raise ValueError("E15 run name is sealed")
     view = f"/datasets/{dataset_name}/e12_g1_one_tooth_v6"
     data_spec = json.dumps({f"{dataset_name}-e15-zero-step": {
@@ -17265,6 +17273,18 @@ def run_e14_g2j_molar_decoder_qualification() -> None:
     """Submit the decoder qualification without coupling it to this client."""
     call = qualify_e14_g2j_molar_adapter_through_decoder.spawn()
     print(json.dumps({"submitted": True, "functionCallId": call.object_id}, indent=2))
+
+
+@app.local_entrypoint()
+def run_e15_regional_decoder_zero_step() -> None:
+    """Submit the sealed E15 v4 zero-step gate independently of this client."""
+    call = diagnose_e15_regional_decoder_objective.spawn()
+    print(json.dumps({
+        "submitted": True,
+        "functionCallId": call.object_id,
+        "runName": "stage1-e15-regional-decoder-zero-step-v4",
+        "optimizerSteps": 0,
+    }, indent=2))
 
 
 @app.local_entrypoint()

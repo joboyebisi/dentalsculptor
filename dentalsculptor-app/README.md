@@ -1,124 +1,85 @@
-# DentalSculptor application
+# DentalSculptor Web Application
 
-The production Next.js application for DentalSculptor: an AI-aided 3D authoring platform where
-dental educators create, edit, review, export, and share immersive teaching cases.
+The Next.js authoring studio for **DentalSculptor** — an AI-aided 3D content authoring platform where dental educators reconstruct teeth from reference images, author bounded teaching variants, and export assets for VR and haptic simulators.
 
-- Live app: <https://dentalsculptor.vercel.app>
-- WebMCP diagnostics: <https://dentalsculptor.vercel.app/webmcp>
-- WebMCP documentation: [`../docs/webmcp/`](../docs/webmcp/README.md)
-- Root project documentation: [`../README.md`](../README.md)
+- **Live prototype:** <https://dentalsculptor.vercel.app>
+- **Root documentation:** [`../README.md`](../README.md)
 
 ## Stack
 
-- Next.js 16, React 19, TypeScript, Tailwind CSS
-- Three.js, React Three Fiber, Drei
-- Supabase Auth, PostgreSQL, and Storage
-- Prisma 7
-- Modal TRELLIS/Nano3D services
-- Optional AWS S3 object storage
-- Vercel
-
-## WebMCP
-
-DentalSculptor exposes 29 non-duplicated, page-scoped tools through the browser's
-`document.modelContext.registerTool(...)` API. Google Chrome Labs'
-`use-webmcp-tool` hook manages registration and unregisters tools when their React surface
-unmounts.
-
-The tools cover:
-
-- app/authentication inspection and safe navigation;
-- curated image selection and image-to-3D generation;
-- viewer-aware workflow continuation;
-- teaching-case selection and clinical edit presets;
-- normalized target marking, preview, and reversible 3D variants;
-- confirmed export and privacy-controlled publishing;
-- inspection and reuse of public community models.
-
-Browsers without WebMCP retain the conventional interface.
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS 4
+- **3D & XR:** Three.js, React Three Fiber, Drei
+- **Data & Auth:** Supabase Auth, PostgreSQL, Prisma 7
+- **Asset Storage:** AWS S3-compatible object storage (with Supabase Storage fallback)
+- **Compute:** Modal GPU/CPU workers (TRELLIS.2 reconstruction, RC-DGE deterministic editing, Nano3D)
+- **Hosting:** Vercel
 
 ## Local setup
 
 ### Prerequisites
 
-- Node.js 20 or later
-- npm
+- Node.js 20+ and npm
 - PostgreSQL (Supabase recommended)
-- Supabase project for full authentication/storage flows
-- Modal deployment for production 3D generation/editing
+- AWS S3 or Supabase Storage bucket for 3D assets
+- Optional Modal deployment for live 3D generation and editing
 
-### Install
+### Install & run
 
-```powershell
+```bash
 npm install
-Copy-Item .env.example .env.local
+cp .env.example .env.local
+npm run db:push
 npm run dev
 ```
 
 Open <http://localhost:3000>.
 
-For interface-only local work, set both `UI_PREVIEW_MODE=true` and
-`NEXT_PUBLIC_UI_PREVIEW_MODE=true`. Full generation, persistence, authentication, editing, and
-publishing require the corresponding services in `.env.local`.
+For UI-only local work without live database or GPU infrastructure, set `UI_PREVIEW_MODE=true` and `NEXT_PUBLIC_UI_PREVIEW_MODE=true` in `.env.local` and open `/editor/preview-project-1`.
 
 ### Database
 
-```powershell
+```bash
 npm run db:push
 npm run db:seed
 ```
 
-Use a Supabase transaction-pooler URL on port 6543 for Vercel. Use migrations rather than
-destructive reset commands for production data.
-
-## Environment
-
-`.env.example` is the single public template. Important groups are:
-
-- application URL and research invite;
-- Supabase Auth/database/storage;
-- Modal generation/edit/status endpoints and webhook secret;
-- optional S3 and PostHog settings.
-
-Never commit `.env`, `.env.local`, invite codes, service-role keys, webhook secrets, or judge
-credentials.
+Use a Supabase **Transaction Pooler** URL on port `6543` for Vercel serverless deployments, and a direct/session URL on port `5432` for local migrations.
 
 ## Verification
 
-```powershell
-npm run test:webmcp
-npm run test:viewer
+```bash
 npm run test:case-workflows
+npm run test:export-stl
+npm run test:viewer
+npm run test:storage
 npx tsc --noEmit
 npm run lint
 npm run build
 ```
 
-To test WebMCP manually, open `/webmcp` in ChatGPT's in-app browser or Chrome 149+ with
-`chrome://flags/#enable-webmcp-testing` enabled.
-
 ## Main routes
 
-- `/` — public image-to-3D workbench
-- `/webmcp` — live WebMCP diagnostics and judge entry point
-- `/dashboard` — authenticated educator dashboard
-- `/editor/[id]` — 3D case-authoring workspace
-- `/community` — published teaching models
-- `/research` — role-gated research dashboard
-- `/xr/[id]` — immersive model preview
+| Route | Purpose |
+|---|---|
+| `/` | Public image-to-3D workbench and project overview |
+| `/dashboard` | Authenticated educator dashboard |
+| `/editor/[id]` | 3D teaching-case authoring studio (masking, preview, revision review, jaw placement, export) |
+| `/projects/[id]/download` | Direct destination-specific model export |
+| `/projects/[id]/publish` | Publish workflow to the community gallery |
+| `/community` | Published teaching cases with 3D previews and cloning |
+| `/research` | Role-gated research telemetry & survey dashboard (`RESEARCHER` / `ADMINISTRATOR`) |
+| `/xr/[id]` | Immersive WebXR model preview |
 
 ## Deployment
 
-The Vercel project root is `dentalsculptor-app`. Production builds run:
+Set the Vercel **Root Directory** to `dentalsculptor-app`. Production builds run:
 
-```powershell
-prisma generate
-next build
+```bash
+prisma generate && next build
 ```
 
-Set production secrets in Vercel—not in repository files. Modal workers are deployed separately
-from `../dentalsculptor-ml/`.
+Configure production environment variables in Vercel (see [`../docs/ENV.md`](../docs/ENV.md)). Modal compute services are deployed independently from [`../dentalsculptor-ml/`](../dentalsculptor-ml/).
 
 ## License
 
-Licensed under the repository's [MIT License](../LICENSE).
+See [`../LICENSE`](../LICENSE).

@@ -4,23 +4,6 @@ import { useState } from "react";
 import { Check, Copy, Download, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { jsonResponseError, readJsonResponse } from "@/lib/safe-json-response";
-import { WebMcpTool, webMcpResult } from "@/components/webmcp/webmcp-tool";
-
-const PUBLISH_CONFIRMATION_SCHEMA = {
-  type: "object" as const,
-  properties: {
-    confirmation: {
-      type: "boolean",
-      description: "True only after the educator explicitly approves publishing this project publicly.",
-    },
-    noPatientInformationConfirmed: {
-      type: "boolean",
-      description: "True only after the educator confirms the project contains no identifiable patient information.",
-    },
-  },
-  required: ["confirmation", "noPatientInformationConfirmed"],
-  additionalProperties: false,
-};
 
 interface ShareProjectDialogProps {
   open: boolean;
@@ -67,25 +50,6 @@ export function ShareProjectDialog({ open, onClose, projectId, projectTitle, has
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-on-surface/65 p-4 backdrop-blur-sm">
-      <WebMcpTool
-        name="dentalsculptor_confirm_publish"
-        description="Publish the prepared DentalSculptor project to the public community gallery and return its canonical shareable URL. Requires explicit public-release and patient-privacy confirmation."
-        inputSchema={PUBLISH_CONFIRMATION_SCHEMA}
-        enabled={hasModel && !publishing && !published}
-        execute={async ({ confirmation, noPatientInformationConfirmed }) => {
-          if (confirmation !== true || noPatientInformationConfirmed !== true) {
-            throw new Error(
-              "Publishing requires explicit educator approval and confirmation that no identifiable patient information is present."
-            );
-          }
-          const shareUrl = await publish();
-          return webMcpResult(`Published successfully. Shareable project: ${shareUrl}`, {
-            published: true,
-            projectId,
-            communityUrl: shareUrl,
-          });
-        }}
-      />
       <div className="w-full max-w-lg overflow-hidden rounded-xl border border-outline-variant bg-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-outline-variant px-5 py-4">
           <div><h2 className="text-title-lg font-semibold text-on-surface">Share project</h2><p className="mt-0.5 text-body-sm text-on-surface-variant">{projectTitle}</p></div>

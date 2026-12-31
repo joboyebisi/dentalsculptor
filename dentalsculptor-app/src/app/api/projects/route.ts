@@ -3,14 +3,17 @@ import { getAuthUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { trackResearchEvent } from "@/lib/research-events";
 import { generateDentalMeshFromImage } from "@/lib/model-generator";
-import { generateMeshFromImage, isFalConfigured } from "@/lib/fal-mesh-generator";
 import { getMlMeshProvider, isModalAsyncS3Enabled } from "@/lib/ml-provider";
 import { autoProjectTitle } from "@/lib/auto-project-title";
 import { serializeModelProcessingStage } from "@/lib/model-processing-stage";
-import { generateAssetKey, isS3BackendSelected, uploadAsset } from "@/lib/storage";
+import {
+  extractStorageKeyFromUrl,
+  generateAssetKey,
+  isSelectedStorageConfigured,
+  uploadAsset,
+} from "@/lib/storage";
 import { saveProjectCardPreview } from "@/lib/project-card-preview.server";
 import { mirrorRemoteAssetToStorage } from "@/lib/mirror-remote-asset";
-import { isSupabaseStorageConfigured } from "@/lib/supabase-server";
 
 export async function POST(req: NextRequest) {
   const user = await getAuthUser();
@@ -78,6 +81,7 @@ export async function POST(req: NextRequest) {
   }
 
   let generated3DUrl = existingModelUrl;
+  let generated3DKey = existingModelKey;
   let thumbnailUrl = existingThumbnailUrl;
   let mtlUrl = existingMtlUrl;
   let format = existingFormat;
@@ -86,8 +90,7 @@ export async function POST(req: NextRequest) {
 
   async function mirrorGeneratedAssets() {
     if (existingModelKey || !generated3DUrl) return;
-    if (isS3BackendSelected()) return;
-    if (!isSupabaseStorageConfigured()) return;
+    if (!isSelectedStorageConfigured()) return;
     try {
       const ext = format === "obj" ? "model.obj" : "model.glb";
       generated3DUrl = await mirrorRemoteAssetToStorage(
@@ -96,6 +99,7 @@ export async function POST(req: NextRequest) {
         ext,
         format
       );
+      generated3DKey = extractStorageKeyFromUrl(generated3DUrl);
       if (mtlUrl) {
         mtlUrl = await mirrorRemoteAssetToStorage(mtlUrl, user!.id, "model.mtl", "obj");
       }
@@ -104,34 +108,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (!generated3DUrl && isFalConfigured()) {
-    // Run Supabase upload and fal generation in parallel (avoids sequential double wait).
-    const [uploadedImageUrl, falResult] = await Promise.all([
-      uploadAsset(key, buffer, image.type),
-      generateMeshFromImage(image).catch((error) => {
-        console.error("[projects] fal generation failed:", error);
-        return null;
-      }),
-    ]);
-
-    imageUrl = uploadedImageUrl;
-
-    if (falResult) {
-      generated3DUrl = falResult.modelUrl;
-      thumbnailUrl = falResult.thumbnailUrl ?? thumbnailUrl;
-      mtlUrl = falResult.mtlUrl ?? mtlUrl;
-      format = falResult.format;
-      await mirrorGeneratedAssets();
-    } else {
-      meshData = generateDentalMeshFromImage(800, 600) as object;
-    }
+  imageUrl = await uploadAsset(key, buffer, image.type);
+  if (!generated3DUrl) {
+    meshData = generateDentalMeshFromImage(800, 600) as object;
   } else {
-    imageUrl = await uploadAsset(key, buffer, image.type);
-    if (!generated3DUrl) {
-      meshData = generateDentalMeshFromImage(800, 600) as object;
-    } else {
-      await mirrorGeneratedAssets();
-    }
+    await mirrorGeneratedAssets();
   }
 
   console.info(`[projects] create project pipeline ${Date.now() - t0}ms`);
@@ -146,7 +127,7 @@ export async function POST(req: NextRequest) {
         create: {
           sourceImageUrl: imageUrl,
           generated3DUrl,
-          generated3DKey: existingModelKey,
+          generated3DKey,
           meshData: meshData ?? undefined,
           processingStage: serializeModelProcessingStage({ mtlUrl, format }),
         },
@@ -184,7 +165,7 @@ export async function POST(req: NextRequest) {
     projectId: project.id,
     eventType: "MODEL_GENERATED",
     metadata: {
-      source: existingModelUrl ? "landing-session" : isFalConfigured() ? "fal" : "mock",
+      source: existingModelUrl ? "landing-session" : "mock",
       format,
     },
   });

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "experimentId": "stage1-e15-regional-decoder-v1",
-  "status": "blocked-after-v2-teacher-return-contract-failure",
+  "status": "blocked-after-v4-disconnected-subdivision-head",
   "objective": "Improve crown and occlusal decoder geometry while preserving the frozen base decoder in cervical and root proxy bands.",
   "evidenceBasis": {
     "expertFinding": "The current base reconstructs roots more reliably than molar and premolar crown, cusp, ridge and occlusal anatomy.",
@@ -34,8 +34,8 @@
     {
       "gate": "G0-zero-step-gradient-and-influence",
       "optimizerSteps": 0,
-      "status": "implemented-awaiting-run",
-      "runName": "stage1-e15-regional-decoder-zero-step-v2",
+      "status": "implemented-awaiting-v4-run",
+      "runName": "stage1-e15-regional-decoder-zero-step-v4",
       "required": [
         "non-empty crown, cervical and root proxy bands",
         "finite non-zero crown gradients on every intended late-decoder tensor",
@@ -82,6 +82,42 @@
       "scientificEvidenceProduced": false,
       "failureBoundary": "frozen teacher in eval mode returned one inference output while the regional objective required the five-output training contract",
       "nextCorrection": "freeze teacher parameters but invoke the decoder training return contract in a fresh v3 zero-step run"
+    },
+    {
+      "version": "v3",
+      "optimizerSteps": 0,
+      "scientificEvidenceProduced": false,
+      "status": "failed-before-evidence",
+      "functionCallId": "fc-01M3PGWMVRQZ7ZVTQWZVGQAXG2",
+      "correction": "teacher remains in the decoder training return contract while every copied teacher parameter is gradient-disabled; the receipt seals both facts",
+      "scientificEvidenceProduced": false,
+      "failureBoundary": "the occupancy proxy flattened all three intersected feature channels to 782052 values while the coordinate mask had 260684 rows; crown-direction selection failed before component loss or gradient evaluation",
+      "nextCorrection": "derive one occupancy boolean per sparse coordinate row without flattening the feature dimension, add a shape assertion, and rerun as an immutable v4 zero-step gate"
+    },
+    {
+      "version": "v4",
+      "optimizerSteps": 0,
+      "scientificEvidenceProduced": false,
+      "status": "completed-gate-failed",
+      "functionCallId": "fc-01M3PK8BCPCG5X7FX75HYJ07S1",
+      "correction": "reduce target occupancy channels to one boolean per sparse-coordinate row; assert row alignment; apply anatomical masks before flattening feature channels in every intersected loss",
+      "scientificEvidenceProduced": true,
+      "oneStepIntegrationAuthorized": false,
+      "regionCounts": {
+        "crown": 81946,
+        "cervical": 50381,
+        "root": 128357
+      },
+      "teacherTrainingContract": true,
+      "teacherParameterGradientEnabledCount": 0,
+      "trainableParameterTensorCount": 42,
+      "responsiveParameterTensorCount": 40,
+      "disconnectedParameterNames": [
+        "blocks.3.4.to_subdiv.weight",
+        "blocks.3.4.to_subdiv.bias"
+      ],
+      "failureBoundary": "the crown, protected-probe and total objectives had finite non-zero gradients for 40 of 42 intended tensors, but the final subdivision head was disconnected from every registered objective",
+      "nextCorrection": "preregister whether the subdivision head is required for decoded crown topology; either add its official crown-masked subdivision target or freeze/exclude it, then repeat a zero-step gate before any optimizer step"
     }
   ]
 }

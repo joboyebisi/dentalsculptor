@@ -522,6 +522,13 @@ def test_e15_regional_decoder_gate_is_zero_step_late_only_and_fail_closed():
     patched = e15_regional_decoder_zero_step_source(source)
     assert "late_prefixes = ('blocks.3.', 'output_layer.')" in patched
     assert "dentalsculptor_e15_teacher" in patched
+    assert ".train().requires_grad_(False)" in patched
+    assert "frozen teacher contract failed" in patched
+    assert "teacherTrainingContract" in patched
+    assert "teacherParameterGradientEnabledCount" in patched
+    assert "one value per sparse coordinate" in patched
+    assert "pred_intersected.feats[crown_mask].flatten()" in patched
+    assert "pred_intersected.feats.flatten()[crown_mask]" not in patched
     assert "candidate/target sparse coordinates do not align" in patched
     assert "crown_intersected" in patched
     assert "cervical_intersected_teacher" in patched
@@ -1096,7 +1103,7 @@ def test_e12_g1_config_and_command_are_decoder_only_and_sealed():
     assert set(scale_paths) == {"base", "mesh_dump", "dual_grid"}
     assert scale_probe[-2:] == ["--auto_retry", "0"]
     e15 = e15_regional_decoder_command(
-        "toothfairy-stage1-v1", "stage1-e15-regional-decoder-zero-step-v2"
+        "toothfairy-stage1-v1", "stage1-e15-regional-decoder-zero-step-v4"
     )
     e15_data = json.loads(e15[e15.index("--data_dir") + 1])
     e15_paths = next(iter(e15_data.values()))

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
 import { expandDentalPrompt } from "@/lib/dental-prompt-glossary";
-import { isFalInpaintConfigured, runFalMaskedInpaint } from "@/lib/fal-inpaint";
 import { isModalInpaintConfigured, runModalMaskedInpaint } from "@/lib/modal-inpaint";
 import { trackResearchEvent } from "@/lib/research-events";
 import { prisma } from "@/lib/prisma";
@@ -76,35 +75,11 @@ export async function POST(
       await trackInpaint(user.id, projectId, "modal-sdxl", operation, expanded.original);
       return NextResponse.json({ provider: "modal-sdxl", ...result });
     } catch (err) {
-      console.error("[edit-preview] Modal inpaint failed, trying fal:", err);
+      console.error("[edit-preview] Modal inpaint failed:", err);
     }
   }
 
-  // 2) fal.ai pay-per-use fallback (~$0.03–0.04 per 1024² preview)
-  if (isFalInpaintConfigured()) {
-    try {
-      const { imageUrl, prompt } = await runFalMaskedInpaint({
-        referenceBlob: referenceImage,
-        maskBlob: maskImage,
-        instruction: expanded.expanded,
-        operation: op,
-      });
-      const imageRes = await fetch(imageUrl);
-      if (!imageRes.ok) throw new Error("Could not download inpaint result.");
-      const buffer = Buffer.from(await imageRes.arrayBuffer());
-      await trackInpaint(user.id, projectId, "fal", operation, expanded.original);
-      return NextResponse.json({
-        provider: "fal",
-        previewBase64: buffer.toString("base64"),
-        contentType: imageRes.headers.get("content-type") ?? "image/png",
-        promptUsed: prompt,
-      });
-    } catch (err) {
-      console.error("[edit-preview] fal inpaint failed:", err);
-    }
-  }
-
-  // 3) Client-side stub (free, instant)
+  // 2) Client-side stub (free, instant)
   return NextResponse.json({
     fallback: true,
     reason:

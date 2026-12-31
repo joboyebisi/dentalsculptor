@@ -39,9 +39,11 @@ dentalsculptor-app/src/generated/
 **/Resources/ML/
 **/weights/
 
-# Optional: exclude build artifacts from bloom if not needed
-bloom-v0/.next/
-bloom-v0/node_modules/
+# Python & ML tooling caches
+.modal-venv/
+.pytest_cache/
+__pycache__/
+*.pyc
 
 # Keep design specs but ignore large binary exports if any
 *.blend1

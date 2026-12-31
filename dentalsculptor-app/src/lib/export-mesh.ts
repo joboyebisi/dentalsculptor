@@ -55,7 +55,7 @@ export function checkWatertight(geometry: THREE.BufferGeometry): {
   watertight: boolean;
   note: string;
 } {
-  const geo = geometry.index ? geometry : geometry.toNonIndexed();
+  const geo = geometry.index ? geometry.toNonIndexed() : geometry;
   const pos = geo.getAttribute("position");
   if (!pos || pos.count < 3) {
     return { watertight: false, note: "Mesh has no triangles." };
@@ -223,7 +223,7 @@ function decimateIfNeeded(geometry: THREE.BufferGeometry, maxTriangles: number):
 
   // Uniform stride decimation (simple; replace with quadric on Modal CPU later).
   const step = Math.ceil(triCount / maxTriangles);
-  const src = geometry.index ? geometry : geometry.toNonIndexed();
+  const src = geometry.index ? geometry.toNonIndexed() : geometry;
   const pos = src.getAttribute("position");
   const out: number[] = [];
   for (let i = 0; i < pos.count; i += 3 * step) {
@@ -312,7 +312,7 @@ export function validateGeometry(
   geometry: THREE.BufferGeometry,
   preset: ExportPreset
 ): ExportValidationReport {
-  const geo = geometry.index ? geometry : geometry.toNonIndexed();
+  const geo = geometry.index ? geometry.toNonIndexed() : geometry;
   const triCount = geo.getAttribute("position").count / 3;
   geo.computeBoundingBox();
   const size = new THREE.Vector3();

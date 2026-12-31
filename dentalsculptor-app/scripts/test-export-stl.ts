@@ -40,6 +40,13 @@ function assert(condition: boolean, message: string) {
 const raw = makeIcosphereGeometry(0.006);
 const normalized = normalizeLikeExport(raw);
 const preset = getExportPreset("simodont");
+
+const indexedBox = new THREE.BoxGeometry(0.006, 0.006, 0.006);
+assert(indexedBox.index !== null, "regression fixture uses indexed geometry");
+const indexedValidation = validateGeometry(normalizeLikeExport(indexedBox), preset);
+assert(indexedValidation.triangleCount === 12, "indexed geometry triangle count follows the index");
+assert(indexedValidation.watertight, "indexed closed geometry validates as watertight");
+
 const validation = validateGeometry(normalized, preset);
 
 assert(validation.triangleCount > 100, `triangle count ${validation.triangleCount}`);

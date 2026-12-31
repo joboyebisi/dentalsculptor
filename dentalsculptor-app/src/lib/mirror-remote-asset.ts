@@ -1,9 +1,15 @@
-import { generateAssetKey, uploadAsset } from "@/lib/storage";
+import {
+  generateAssetKey,
+  extractStorageKeyFromUrl,
+  getStorageBackendFromUrl,
+  getSelectedStorageBackend,
+  isSelectedStorageConfigured,
+  uploadAsset,
+} from "@/lib/storage";
 import { isAllowedModelAssetUrl, guessModelContentType } from "@/lib/model-asset-url";
-import { isSupabaseStorageConfigured } from "@/lib/supabase-server";
 
 /**
- * Copy a remote model/material URL (e.g. fal.media) into Supabase so the editor
+ * Copy a remote model/material URL (e.g. fal.media) into selected storage so the editor
  * loads a stable same-origin-friendly URL instead of an expiring third-party link.
  */
 export async function mirrorRemoteAssetToStorage(
@@ -12,9 +18,14 @@ export async function mirrorRemoteAssetToStorage(
   filename: string,
   formatHint?: string | null
 ): Promise<string> {
-  if (!isSupabaseStorageConfigured()) return remoteUrl;
+  if (!isSelectedStorageConfigured()) return remoteUrl;
   if (!remoteUrl || remoteUrl.startsWith("local://")) return remoteUrl;
-  if (remoteUrl.includes("supabase.co/storage/")) return remoteUrl;
+  if (
+    getStorageBackendFromUrl(remoteUrl) === getSelectedStorageBackend() &&
+    extractStorageKeyFromUrl(remoteUrl)
+  ) {
+    return remoteUrl;
+  }
   if (!isAllowedModelAssetUrl(remoteUrl)) return remoteUrl;
 
   const res = await fetch(remoteUrl, {

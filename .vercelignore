@@ -1,7 +1,14 @@
 # Vercel builds only dentalsculptor-app (configured as the project root).
 dentalsculptor-ml/
-bloom-v0/
+research/
+deliverables/
+stitch_dentalsculptor_xr_authoring_platform/
 docs/benchmarks/
+.modal-venv/
+.pytest_cache/
+.tmp/
+.tools/
+test-tmp*/
 *.jpg
 *.jpeg
 *.webp

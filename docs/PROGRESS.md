@@ -2165,6 +2165,54 @@ See [finetune/README.md](../dentalsculptor-ml/finetune/README.md) and `config/an
   produced, and one-step training remains unauthorized. The correction is to
   keep the frozen teacher weights gradient-disabled while invoking its training
   return contract; this requires a fresh immutable v3 run.
+- E15 G0 v3 corrects only that integration boundary. The copied base decoder
+  remains in its five-output training return contract while every copied
+  parameter has `requires_grad=false`; the zero-step receipt now records both
+  `teacherTrainingContract=true` and
+  `teacherParameterGradientEnabledCount=0`. The full local ML contract suite
+  passes (`206 passed, 1 skipped`). A first submission through a short-lived
+  local Modal app failed before creating a run directory and is not scientific
+  evidence. The persistent deployed research app accepted detached function
+  call `fc-01M3PGWMVRQZ7ZVTQWZVGQAXG2` for sealed run
+  `/stage1-e15-regional-decoder-zero-step-v3`. It performs zero optimizer steps.
+  G1 remains locked until the sealed report explicitly sets
+  `oneStepIntegrationAuthorized=true`; production remains untouched.
+- E15 G0 v3 terminated before component-loss or gradient evaluation and sealed
+  no `zero-step-receipt.json` or `e15-evidence.json`. The teacher return-contract
+  correction succeeded far enough for the trainer and one-case dataset to
+  initialise, but crown-direction selection failed because
+  `intersected.feats.flatten()` produced `782052` channel values while the
+  sparse coordinate mask contained `260684` rows. The attempted boolean
+  intersection therefore raised a tensor-size mismatch. This is an occupancy
+  mask construction error, not anatomical or optimisation evidence; zero
+  optimizer steps were executed and G1 remains locked. Recovery requires one
+  occupancy boolean per sparse coordinate row, an explicit feature/coordinate
+  shape assertion, and a fresh immutable v4 zero-step run.
+- E15 G0 v4 implements that exact bounded correction. Target occupancy is now
+  reduced across feature channels to one boolean per sparse-coordinate row;
+  candidate, teacher and target row counts are asserted before region masks are
+  constructed; and crown/cervical/root masks are applied to sparse rows before
+  selected feature channels are flattened for each loss. No objective weight,
+  trainable parameter boundary or dataset case changed. The run remains a
+  zero-optimizer-step qualification and G1 remains locked pending sealed v4
+  evidence.
+- The complete local contract suite passes after the v4 correction (`206
+  passed, 1 skipped`). The isolated research app was redeployed and detached
+  Modal call `fc-01M3PK8BCPCG5X7FX75HYJ07S1` was submitted for
+  `/stage1-e15-regional-decoder-zero-step-v4`. Production services and models
+  remain unchanged.
+- E15 G0 v4 completed with a valid sealed zero-step receipt and no production
+  mutation. The teacher contract passed (`teacherTrainingContract=true`, zero
+  gradient-enabled teacher parameters); crown, cervical and root engineering
+  bands were non-empty (`81946`, `50381`, `128357` rows); protected-teacher
+  loss was exactly zero; and crown/protected-probe/total gradients were finite
+  and non-zero for 40 late-decoder tensors. The gate nevertheless rejected the
+  objective because `blocks.3.4.to_subdiv.weight` and `.bias` were missing from
+  every component gradient, leaving only 40 of 42 intended tensors connected.
+  `oneStepIntegrationAuthorized=false`. This is a useful objective-wiring
+  result, not anatomical improvement: before any optimizer step, the next
+  preregistered design must either supervise the subdivision head with the
+  official crown-masked subdivision target or freeze and exclude that head.
 
 ---
 
