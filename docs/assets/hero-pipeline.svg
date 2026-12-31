@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 260" width="1120" height="260" role="img" aria-labelledby="title desc">
+  <title id="title">DentalSculptor Pipeline</title>
+  <desc id="desc">Minimalist icon flow showing dental image input, 3D neural reconstruction, region-constrained editing, and VR-haptic simulator export.</desc>
+  <defs>
+    <linearGradient id="canvasBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060D1A"/>
+      <stop offset="50%" stop-color="#0A1628"/>
+      <stop offset="100%" stop-color="#071826"/>
+    </linearGradient>
+    <radialGradient id="glowCenter" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#14B8A6" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#060D1A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.4"/>
+      <stop offset="50%" stop-color="#2DD4BF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.4"/>
+    </linearGradient>
+    <linearGradient id="iconRingBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="iconRingTeal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="nodeFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10223C"/>
+      <stop offset="100%" stop-color="#0A172B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sleek Dark Scientific Backdrop -->
+  <rect x="0" y="0" width="1120" height="260" rx="16" fill="url(#canvasBg)"/>
+  <rect x="0" y="0" width="1120" height="260" rx="16" fill="url(#glowCenter)"/>
+  <rect x="0.75" y="0.75" width="1118.5" height="258.5" rx="15.5" fill="none" stroke="#1B3252" stroke-width="1.2"/>
+
+  <!-- Subtle Horizontal Flow Spine -->
+  <line x1="196" y1="106" x2="924" y2="106" stroke="url(#lineGrad)" stroke-width="1.6" stroke-dasharray="4 5"/>
+
+  <!-- Step Chevron Dots on Spine -->
+  <circle cx="290" cy="106" r="3" fill="#38BDF8"/>
+  <circle cx="560" cy="106" r="3.5" fill="#2DD4BF"/>
+  <circle cx="830" cy="106" r="3" fill="#38BDF8"/>
+
+  <!-- NODE 1: REFERENCE INPUT (x=155) -->
+  <g transform="translate(155, 106)">
+    <rect x="-42" y="-42" width="84" height="84" rx="22" fill="url(#nodeFill)" stroke="url(#iconRingBlue)" stroke-width="1.5"/>
+    <!-- Clean Viewfinder + Image Icon -->
+    <g fill="none" stroke="#93C5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-18,-10 L-18,-18 L-10,-18"/>
+      <path d="M10,-18 L18,-18 L18,-10"/>
+      <path d="M18,10 L18,18 L10,18"/>
+      <path d="M-10,18 L-18,18 L-18,10"/>
+      <circle cx="-6" cy="-6" r="3" fill="#38BDF8" stroke="none"/>
+      <path d="M-13,11 L-3,1 L4,7 L9,2 L14,11" stroke="#E0F2FE"/>
+    </g>
+    <text x="0" y="68" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#F8FAFC">Reference Input</text>
+    <text x="0" y="88" text-anchor="middle" font-family="'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" fill="#94A3B8">Dental image or scan</text>
+  </g>
+
+  <!-- NODE 2: 3D RECONSTRUCTION (x=425) -->
+  <g transform="translate(425, 106)">
+    <rect x="-42" y="-42" width="84" height="84" rx="22" fill="url(#nodeFill)" stroke="url(#iconRingTeal)" stroke-width="1.5"/>
+    <!-- Stylized 3D Wireframe Tooth Icon -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-13,-14 C-16,-14 -19,-9 -18,-3 C-17,3 -14,7 -12,15 C-11,19 -7,20 -5,16 L-2,8 C-1,6 1,6 2,8 L5,16 C7,20 11,19 12,15 C14,7 17,3 18,-3 C19,-9 16,-14 13,-14 C8,-14 4,-11 0,-11 C-4,-11 -8,-14 -13,-14 Z" stroke="#5EEAD4" stroke-width="2"/>
+      <!-- Subtle Mesh Wireframe Lines -->
+      <path d="M-15,-4 C-6,-1 6,-1 15,-4" stroke="#38BDF8" stroke-width="1.2" opacity="0.8"/>
+      <path d="M0,-11 L0,6" stroke="#38BDF8" stroke-width="1.2" opacity="0.65"/>
+      <path d="M-9,-12 C-8,-3 -9,5 -9,14" stroke="#38BDF8" stroke-width="1" opacity="0.5"/>
+      <path d="M9,-12 C8,-3 9,5 9,14" stroke="#38BDF8" stroke-width="1" opacity="0.5"/>
+    </g>
+    <text x="0" y="68" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#F8FAFC">3D Reconstruction</text>
+    <text x="0" y="88" text-anchor="middle" font-family="'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" fill="#94A3B8">Immutable master mesh</text>
+  </g>
+
+  <!-- NODE 3: BOUNDED EDITING (x=695) -->
+  <g transform="translate(695, 106)">
+    <rect x="-42" y="-42" width="84" height="84" rx="22" fill="url(#nodeFill)" stroke="url(#iconRingTeal)" stroke-width="1.5"/>
+    <!-- Precision Region Mask & Sculpt Vector Icon -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="-4" cy="3" r="14" stroke="#5EEAD4" stroke-width="1.8" stroke-dasharray="4 3"/>
+      <circle cx="-4" cy="3" r="6" fill="#2DD4BF" fill-opacity="0.22" stroke="#2DD4BF" stroke-width="1.5"/>
+      <path d="M4,-5 L16,-17 L20,-13 L8,-1 L3,1 Z" stroke="#E0F2FE" stroke-width="1.8" fill="#0F3D91" fill-opacity="0.5"/>
+    </g>
+    <text x="0" y="68" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#F8FAFC">Bounded Editing</text>
+    <text x="0" y="88" text-anchor="middle" font-family="'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" fill="#94A3B8">Region-constrained variants</text>
+  </g>
+
+  <!-- NODE 4: VR-HAPTIC DELIVERY (x=965) -->
+  <g transform="translate(965, 106)">
+    <rect x="-42" y="-42" width="84" height="84" rx="22" fill="url(#nodeFill)" stroke="url(#iconRingBlue)" stroke-width="1.5"/>
+    <!-- Isometric 3D Export Cube Icon -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="0,-19 17,-9 17,10 0,20 -17,10 -17,-9" stroke="#60A5FA" stroke-width="2"/>
+      <path d="M0,-19 L0,0 M17,-9 L0,0 M-17,-9 L0,0 M0,0 L0,20" stroke="#93C5FD" stroke-width="1.4" opacity="0.8"/>
+      <circle cx="0" cy="0" r="3" fill="#2DD4BF"/>
+    </g>
+    <text x="0" y="68" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#F8FAFC">VR-Haptic Export</text>
+    <text x="0" y="88" text-anchor="middle" font-family="'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" fill="#94A3B8">STL · PLY · GLB · WebXR</text>
+  </g>
+
+  <!-- Subtle Bottom Principle Line -->
+  <text x="560" y="236" text-anchor="middle" font-family="'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11.5" letter-spacing="1.2" fill="#64748B">AI PROPOSES &#160;&#183;&#160; GEOMETRY CONSTRAINS &#160;&#183;&#160; EDUCATORS DECIDE</text>
+</svg>
