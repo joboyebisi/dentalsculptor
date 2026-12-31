@@ -1,15 +1,21 @@
-import type { FalMeshResult } from "@/lib/fal-mesh-generator";
 import { uploadAsset, generateAssetKey } from "@/lib/storage";
 
-export type MeshGenerationResult = FalMeshResult;
+export interface MeshGenerationResult {
+  modelUrl: string;
+  modelKey?: string;
+  thumbnailUrl?: string;
+  textureUrl?: string;
+  mtlUrl?: string;
+  format: "glb" | "obj";
+  requestId?: string;
+}
 
-export type MlMeshProvider = "fal" | "modal" | "mock";
+export type MlMeshProvider = "modal" | "mock";
 
 export function getMlMeshProvider(): MlMeshProvider {
   const raw = process.env.ML_MESH_PROVIDER?.toLowerCase();
   if (raw === "modal" && isModalConfigured()) return "modal";
   if (raw === "mock") return "mock";
-  if (process.env.FAL_KEY) return "fal";
   return "mock";
 }
 

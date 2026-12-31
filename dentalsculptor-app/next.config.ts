@@ -24,11 +24,6 @@ const nextConfig: NextConfig = {
             },
           ]
         : []),
-      {
-        protocol: "https",
-        hostname: "v3b.fal.media",
-        pathname: "/**",
-      },
     ],
   },
 };

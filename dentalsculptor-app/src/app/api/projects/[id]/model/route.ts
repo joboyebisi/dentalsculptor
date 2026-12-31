@@ -21,7 +21,13 @@ export async function GET(
     return NextResponse.json({ error: "Model not found." }, { status: 404 });
   }
 
-  const asset = await streamProjectModelAsset(project.dentalModel);
+  let asset;
+  try {
+    asset = await streamProjectModelAsset(project.dentalModel);
+  } catch (error) {
+    console.error("[project-model] storage read failed", error);
+    return NextResponse.json({ error: "Model storage is unavailable." }, { status: 502 });
+  }
   if (!asset) {
     return NextResponse.json(
       { error: "Could not load the 3D model. Try regenerating this project." },

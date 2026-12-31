@@ -2,7 +2,6 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
 import { isUiPreviewMode } from "@/lib/preview-mode";
-import { generateMeshFromImage, isFalConfigured } from "@/lib/fal-mesh-generator";
 import { generateDentalMeshFromImage } from "@/lib/model-generator";
 import { trackResearchEvent } from "@/lib/research-events";
 import {
@@ -137,7 +136,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       source: "mock",
       meshData,
-      message: "Set FAL_KEY or deploy Modal (ML_MESH_PROVIDER=modal) for real generation.",
+      message: "Deploy Modal and set ML_MESH_PROVIDER=modal for real generation.",
     });
   }
 
@@ -297,47 +296,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const result = await generateMeshFromImage(image);
-
-    logGeneration({
-      traceId,
-      phase: "complete",
-      provider,
-      durationMs: Date.now() - t0,
-      format: result.format,
-    });
-
-    if (user && projectId && !isUiPreviewMode()) {
-      await trackResearchEvent({
-        userId: user.id,
-        projectId,
-        eventType: "MODEL_GENERATED",
-        metadata: {
-          provider,
-          format: result.format,
-          requestId: result.requestId,
-        },
-      });
-      await persistGeneratedModelToProject({
-        projectId,
-        userId: user.id,
-        modelUrl: result.modelUrl,
-        modelKey: result.modelKey,
-        format: result.format,
-        mtlUrl: result.mtlUrl,
-        thumbnailUrl: result.thumbnailUrl,
-      });
-    }
-
-    return NextResponse.json({
-      source: provider,
-      modelUrl: result.modelUrl,
-      thumbnailUrl: result.thumbnailUrl,
-      textureUrl: result.textureUrl,
-      mtlUrl: result.mtlUrl,
-      format: result.format,
-      requestId: result.requestId,
-    });
+    throw new Error("No live mesh provider is configured.");
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : String(error);
     logGeneration({
@@ -347,18 +306,6 @@ export async function POST(req: NextRequest) {
       error: errMsg,
       detail: isModalAsyncDisabledError(errMsg) ? "Modal async S3 disabled on worker" : undefined,
     });
-
-    const allowFallback =
-      process.env.ML_ALLOW_FAL_FALLBACK === "true" && isFalConfigured();
-    if (provider === "modal" && allowFallback) {
-      console.warn("[generate/mesh] primary generation failed — trying configured fallback");
-      try {
-        const result = await generateMeshFromImage(image);
-        return NextResponse.json({ source: "fal", ...result, fallback: true });
-      } catch (falErr) {
-        console.error("[generate/mesh] fal fallback failed", falErr);
-      }
-    }
 
     const message =
       provider === "modal"

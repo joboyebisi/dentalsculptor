@@ -17,7 +17,16 @@ export async function GET(
     return NextResponse.json({ error: "Published model not found." }, { status: 404 });
   }
 
-  const asset = await streamProjectModelAsset(entry.project.dentalModel);
+  let asset;
+  try {
+    asset = await streamProjectModelAsset(entry.project.dentalModel);
+  } catch (error) {
+    console.error("[community-model] storage read failed", error);
+    return NextResponse.json(
+      { error: "Published model storage is unavailable." },
+      { status: 502 }
+    );
+  }
   if (!asset) {
     return NextResponse.json({ error: "Could not load the published model." }, { status: 502 });
   }

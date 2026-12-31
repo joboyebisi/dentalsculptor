@@ -34,7 +34,7 @@ Setup walkthrough: [SUPABASE_SETUP.md](./SUPABASE_SETUP.md)
 
 ## Minimum variables for live demo
 
-Upload image → store in Supabase → generate 3D → login → edit:
+Upload image → store in S3 → generate 3D with Modal → login → edit:
 
 | Variable | Required? |
 |----------|-----------|
@@ -42,27 +42,21 @@ Upload image → store in Supabase → generate 3D → login → edit:
 | `NEXT_PUBLIC_UI_PREVIEW_MODE` | `false` |
 | Clerk keys (6 vars) | Yes |
 | Supabase (5 vars above) | Yes |
-| `FAL_KEY` | Yes (3D generation + masked 2D inpaint preview) |
+| Modal URLs + `MODAL_WEBHOOK_SECRET` | Yes |
+| `STORAGE_BACKEND=s3` + AWS S3 credentials | Yes |
 | `NEXT_PUBLIC_APP_URL` | Yes |
 
-### Generation speed (fal.ai)
+### Generation and edit-preview services
 
-Hunyuan 3D with **PBR textures** (current default) typically takes **30–90 seconds** on fal’s queue — that is expected for image→3D, not a bug in the app.
+TRELLIS.2 generation and SDXL edit previews run on the deployed Modal services. Cold starts can take several minutes when scale-to-zero is active.
 
-Optional server vars in `.env`:
-
-| Variable | Effect |
-|----------|--------|
-| `FAL_ENABLE_GEOMETRY=true` | Geometry-only white **GLB** — faster previews, no textures |
-| `FAL_ENABLE_PBR=false` | Skip PBR material pass — slightly faster, lower quality |
-
-**2D edit preview:** `POST /api/projects/[id]/edit-preview` uses the same `FAL_KEY` with fal SDXL inpainting. Without it, the editor falls back to the client-side stub preview.
+**2D edit preview:** `POST /api/projects/[id]/edit-preview` uses `MODAL_INPAINT_URL`. If Modal is unavailable, the editor returns an explicitly non-approvable illustrative preview.
 
 The app also resizes large photos client-side before upload (max 1536px) to reduce upload + queue time.
 
-Check server logs for timings: `[fal] mesh generation complete upload=…ms inference=…ms`.
+Check server logs for Modal submission, polling, finalization, and storage timings.
 
-**AWS:** Not needed — Supabase Storage handles uploads.
+**AWS:** Required for source images, generated GLBs, and Modal job outputs.
 
 **PostHog:** Optional.
 

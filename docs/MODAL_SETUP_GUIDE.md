@@ -204,16 +204,15 @@ Expect JSON with `previewBase64` (GPU cold start may take 1–2 min first time).
 
 | File | Purpose |
 |------|---------|
-| `src/lib/ml-provider.ts` | `fal` \| `modal` \| `mock` switch |
-| `src/app/api/generate/mesh/route.ts` | Calls Modal or fal |
+| `src/lib/ml-provider.ts` | `modal` \| `mock` switch |
+| `src/app/api/generate/mesh/route.ts` | Calls Modal |
 | `src/app/api/projects/[id]/edit-jobs/route.ts` | Proxies to Modal edit |
 | `src/app/api/edit-jobs/[jobId]/route.ts` | Poll job status |
 
 **Provider priority:**
 
 1. `ML_MESH_PROVIDER=modal` + Modal URLs configured → Modal  
-2. Else `FAL_KEY` → fal (interim)  
-3. Else mock mesh  
+2. Else mock mesh
 
 ---
 

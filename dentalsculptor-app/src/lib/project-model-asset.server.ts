@@ -1,10 +1,12 @@
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import {
   extractStorageKeyFromUrl,
+  getStorageBackendFromUrl,
   getS3AssetUrl,
   getS3Config,
   isS3BackendSelected,
   isS3StorageConfigured,
+  type StorageBackend,
 } from "@/lib/storage";
 import {
   getPublicStorageUrl,
@@ -37,7 +39,10 @@ export async function streamProjectModelAsset(model: ProjectModelRecord | null |
 } | null> {
   const key = resolveProjectModelStorageKey(model);
   if (key) {
-    return streamStorageObjectByKey(key);
+    return streamStorageObjectByKey(
+      key,
+      model?.generated3DUrl ? getStorageBackendFromUrl(model.generated3DUrl) : null
+    );
   }
 
   const remoteUrl = model?.generated3DUrl?.trim();
@@ -74,12 +79,16 @@ function parseModelFormatHint(processingStage: string | null | undefined): strin
   }
 }
 
-export async function streamStorageObjectByKey(key: string): Promise<{
+export async function streamStorageObjectByKey(
+  key: string,
+  backendHint: StorageBackend | null = null
+): Promise<{
   body: ReadableStream | ArrayBuffer;
   contentType: string;
   cacheControl: string;
 } | null> {
-  if (isS3BackendSelected() && isS3StorageConfigured()) {
+  const useS3 = backendHint === "s3" || (backendHint === null && isS3BackendSelected());
+  if (useS3 && isS3StorageConfigured()) {
     const { client, bucket } = getS3Config();
     const response = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     if (!response.Body) return null;
@@ -91,7 +100,7 @@ export async function streamStorageObjectByKey(key: string): Promise<{
     };
   }
 
-  if (!isSupabaseStorageConfigured()) return null;
+  if (backendHint === "s3" || !isSupabaseStorageConfigured()) return null;
   const supabase = getSupabaseAdmin();
   const bucket = getStorageBucket();
   const { data, error } = await supabase.storage.from(bucket).download(key);
@@ -107,10 +116,16 @@ export async function streamStorageObjectByKey(key: string): Promise<{
 export async function resolveProjectModelUrl(model: ProjectModelRecord | null | undefined): Promise<string | null> {
   const key = resolveProjectModelStorageKey(model);
   if (key) {
-    if (isS3BackendSelected() && isS3StorageConfigured()) {
+    const backendHint = model?.generated3DUrl
+      ? getStorageBackendFromUrl(model.generated3DUrl)
+      : null;
+    if (
+      (backendHint === "s3" || (backendHint === null && isS3BackendSelected())) &&
+      isS3StorageConfigured()
+    ) {
       return getS3AssetUrl(key);
     }
-    if (isSupabaseStorageConfigured()) {
+    if (backendHint !== "s3" && isSupabaseStorageConfigured()) {
       return getPublicStorageUrl(key);
     }
   }

@@ -1,0 +1,135 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Private S3 asset storage and least-privilege IAM identities for DentalSculptor.
+
+Parameters:
+  BucketName:
+    Type: String
+    Default: dentalsculptor-assets-prod-695912022574
+    Description: Globally unique production asset bucket name.
+  ProductionOrigin:
+    Type: String
+    Default: https://dentalsculptor.vercel.app
+    Description: Production browser origin allowed by S3 CORS.
+
+Resources:
+  AssetsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Ref BucketName
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - "*"
+            AllowedMethods:
+              - GET
+              - PUT
+              - HEAD
+            AllowedOrigins:
+              - http://localhost:3000
+              - !Ref ProductionOrigin
+            ExposedHeaders:
+              - ETag
+            MaxAge: 3600
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireTemporaryModalJobs
+            Status: Enabled
+            Prefix: jobs/
+            ExpirationInDays: 30
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Application
+          Value: DentalSculptor
+        - Key: Environment
+          Value: production
+
+  RequireTlsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AssetsBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt AssetsBucket.Arn
+              - !Sub "${AssetsBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  AssetsPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Least-privilege access to DentalSculptor production assets.
+      ManagedPolicyName: DentalSculptorProductionAssets
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ListAssetsBucket
+            Effect: Allow
+            Action:
+              - s3:GetBucketLocation
+              - s3:ListBucket
+            Resource: !GetAtt AssetsBucket.Arn
+          - Sid: ReadWriteAssets
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+              - s3:DeleteObject
+            Resource: !Sub "${AssetsBucket.Arn}/*"
+
+  VercelStorageUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: dentalsculptor-vercel
+      ManagedPolicyArns:
+        - !Ref AssetsPolicy
+      Tags:
+        - Key: Application
+          Value: DentalSculptor
+        - Key: Runtime
+          Value: Vercel
+
+  ModalStorageUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: dentalsculptor-modal
+      ManagedPolicyArns:
+        - !Ref AssetsPolicy
+      Tags:
+        - Key: Application
+          Value: DentalSculptor
+        - Key: Runtime
+          Value: Modal
+
+Outputs:
+  BucketName:
+    Description: Configure as AWS_S3_BUCKET in Vercel and Modal.
+    Value: !Ref AssetsBucket
+  Region:
+    Description: Configure as AWS_REGION in Vercel and Modal.
+    Value: !Ref AWS::Region
+  VercelIamUser:
+    Value: !Ref VercelStorageUser
+  ModalIamUser:
+    Value: !Ref ModalStorageUser

@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { mirrorRemoteAssetToStorage } from "@/lib/mirror-remote-asset";
-import { extractStorageKeyFromUrl } from "@/lib/storage";
+import { extractStorageKeyFromUrl, isSelectedStorageConfigured } from "@/lib/storage";
 import { serializeModelProcessingStage } from "@/lib/model-processing-stage";
-import { isSupabaseStorageConfigured } from "@/lib/supabase-server";
 import type { Prisma } from "@/generated/prisma/client";
 
 export interface PersistGeneratedModelInput {
@@ -33,7 +32,7 @@ export async function persistGeneratedModelToProject(
   let generated3DKey = input.modelKey ?? null;
   let mtlUrl = input.mtlUrl ?? null;
 
-  if (!generated3DKey && generated3DUrl && isSupabaseStorageConfigured()) {
+  if (!generated3DKey && generated3DUrl && isSelectedStorageConfigured()) {
     try {
       const ext = input.format === "obj" ? "model.obj" : "model.glb";
       generated3DUrl = await mirrorRemoteAssetToStorage(
